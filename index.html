@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Seraj Management | Income & Investment (Firebase Cloud)</title>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Firebase SDK (Modular) -->
+    <script type="importmap">
+        {
+            "imports": {
+                "firebase/app": "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js",
+                "firebase/database": "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js"
+            }
+        }
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+        body {
+            background: #f0f4f8;
+            padding: 20px;
+            color: #1a2c3e;
+        }
+        .app-container {
+            max-width: 1500px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #0f2b3d, #1e4a6b);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+        .header h1 i {
+            background: none;
+            color: #1e4a6b;
+            margin-right: 10px;
+        }
+        .sync-badge {
+            display: inline-block;
+            background: #e8f0fe;
+            border-radius: 40px;
+            padding: 4px 12px;
+            font-size: 0.7rem;
+            color: #1e6f9f;
+            margin-top: 6px;
+        }
+        .sync-badge i {
+            margin-right: 5px;
+        }
+        /* Dashboard Cards */
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .card {
+            background: white;
+            border-radius: 28px;
+            padding: 20px;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.03);
+            border: 1px solid #e2e9f2;
+            transition: transform 0.2s;
+        }
+        .card:hover { transform: translateY(-3px); }
+        .card-title {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            font-weight: 600;
+            color: #5a6e8a;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .card-amount {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #1e4663;
+        }
+        .income-card .card-amount { color: #2b7a4b; }
+        .investment-card .card-amount { color: #c2410c; }
+        /* Form Section */
+        .form-card {
+            background: white;
+            border-radius: 28px;
+            padding: 24px;
+            margin-bottom: 28px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 18px;
+            margin-bottom: 20px;
+        }
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .input-group label {
+            font-weight: 600;
+            font-size: 0.8rem;
+            color: #2c4b6e;
+        }
+        .input-group input, .input-group select, .input-group textarea {
+            padding: 12px 14px;
+            border: 1.5px solid #e0e8f0;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            background: #fff;
+            outline: none;
+            transition: 0.2s;
+        }
+        .input-group input:focus, .input-group select:focus, .input-group textarea:focus {
+            border-color: #1e6f9f;
+            box-shadow: 0 0 0 3px rgba(30,111,159,0.1);
+        }
+        .form-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: flex-end;
+        }
+        button {
+            background: #1e6f9f;
+            border: none;
+            padding: 10px 22px;
+            border-radius: 40px;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        button:hover { background: #0f5177; transform: scale(0.98); }
+        .btn-secondary { background: #5a6e8a; }
+        .btn-secondary:hover { background: #3e5068; }
+        .btn-danger { background: #c2410c; }
+        .btn-success { background: #2b7a4b; }
+        .filter-bar {
+            background: white;
+            padding: 14px 20px;
+            border-radius: 60px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 25px;
+        }
+        .filter-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+        }
+        .filter-group select, .filter-group input {
+            padding: 8px 16px;
+            border-radius: 40px;
+            border: 1px solid #cbdde9;
+            background: white;
+        }
+        .search-box {
+            display: flex;
+            gap: 8px;
+            background: #f1f5f9;
+            padding: 4px 12px;
+            border-radius: 40px;
+            align-items: center;
+        }
+        .search-box input {
+            border: none;
+            background: transparent;
+            padding: 8px 0;
+            width: 160px;
+            outline: none;
+        }
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: 24px;
+            background: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+            margin-bottom: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            min-width: 900px;
+        }
+        th {
+            background: #f2f6fc;
+            padding: 16px 12px;
+            text-align: left;
+            font-weight: 700;
+            color: #1f3b54;
+        }
+        td {
+            padding: 14px 12px;
+            border-bottom: 1px solid #ecf2f8;
+            vertical-align: middle;
+        }
+        .action-icons i {
+            font-size: 1.2rem;
+            margin: 0 6px;
+            cursor: pointer;
+        }
+        .fa-edit { color: #1e6f9f; }
+        .fa-trash-alt { color: #c2410c; }
+        .fa-whatsapp { color: #25D366; }
+        .badge-cat {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            background: #eef2ff;
+        }
+        @media (max-width: 700px) {
+            body { padding: 12px; }
+            .filter-bar { flex-direction: column; align-items: stretch; border-radius: 28px; }
+            .card-amount { font-size: 1.5rem; }
+        }
+        @media print {
+            .form-card, .filter-bar, .action-icons, .export-buttons, button, .no-print { display: none; }
+        }
+        .export-buttons { display: flex; gap: 12px; }
+        .footer-credit {
+            text-align: center;
+            font-size: 0.7rem;
+            color: #7e95b0;
+            margin-top: 25px;
+        }
+        .loader {
+            text-align: center;
+            padding: 30px;
+            color: #1e6f9f;
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="header">
+        <h1><i class="fas fa-cloud-upload-alt"></i> Seraj Management System</h1>
+        <p style="font-size: 0.9rem; color: #4b6f8e;">Income & Investment | 🔥 Real‑time Firebase Sync</p>
+        <div class="sync-badge"><i class="fas fa-check-circle"></i> Live Cloud Database</div>
+    </div>
+
+    <!-- Dashboard -->
+    <div class="dashboard">
+        <div class="card income-card">
+            <div class="card-title"><i class="fas fa-rupee-sign"></i> Total Income</div>
+            <div class="card-amount" id="totalIncome">₹0</div>
+        </div>
+        <div class="card investment-card">
+            <div class="card-title"><i class="fas fa-chart-simple"></i> Total Investment</div>
+            <div class="card-amount" id="totalInvestment">₹0</div>
+        </div>
+        <div class="card">
+            <div class="card-title"><i class="fas fa-wallet"></i> Net Cash Flow</div>
+            <div class="card-amount" id="netFlow">₹0</div>
+        </div>
+    </div>
+
+    <!-- Add / Edit Form -->
+    <div class="form-card">
+        <div class="form-grid">
+            <div class="input-group"><label><i class="far fa-calendar-alt"></i> Date *</label><input type="date" id="entryDate" required></div>
+            <div class="input-group"><label><i class="fas fa-tag"></i> Description *</label><input type="text" id="description" placeholder="e.g., Salary, Mutual Fund"></div>
+            <div class="input-group"><label><i class="fas fa-layer-group"></i> Category *</label>
+                <select id="category">
+                    <option value="Income">Income</option>
+                    <option value="Investment">Investment</option>
+                </select>
+            </div>
+            <div class="input-group"><label><i class="fas fa-rupee-sign"></i> Amount (₹) *</label><input type="number" id="amount" step="0.01" placeholder="0.00"></div>
+            <div class="input-group"><label><i class="fas fa-user"></i> Person / Source *</label>
+                <input type="text" id="personName" list="personNameList" placeholder="Name (auto-saved globally)">
+                <datalist id="personNameList"></datalist>
+            </div>
+            <div class="input-group"><label><i class="fas fa-pen-alt"></i> Notes</label><textarea id="notes" rows="1" placeholder="Optional"></textarea></div>
+        </div>
+        <div class="form-actions">
+            <button id="addBtn" class="btn-success"><i class="fas fa-plus-circle"></i> Add Entry</button>
+            <button id="cancelEditBtn" class="btn-secondary" style="display: none;"><i class="fas fa-times"></i> Cancel Edit</button>
+        </div>
+    </div>
+
+    <!-- Filters & Export -->
+    <div class="filter-bar">
+        <div class="filter-group">
+            <select id="yearFilter">
+                <option value="all">📅 All Years</option>
+            </select>
+            <select id="monthFilter">
+                <option value="all">📆 All Months</option>
+                <option value="01">January</option><option value="02">February</option><option value="03">March</option>
+                <option value="04">April</option><option value="05">May</option><option value="06">June</option>
+                <option value="07">July</option><option value="08">August</option><option value="09">September</option>
+                <option value="10">October</option><option value="11">November</option><option value="12">December</option>
+            </select>
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" id="searchInput" placeholder="Search date / name / desc">
+                <button id="clearSearchBtn" style="background: none; padding: 0 6px; color:#5a6e8a;"><i class="fas fa-times-circle"></i></button>
+            </div>
+        </div>
+        <div class="export-buttons no-print">
+            <button id="exportExcelBtn"><i class="fas fa-file-excel"></i> Excel</button>
+            <button id="exportPdfBtn"><i class="fas fa-file-pdf"></i> PDF</button>
+        </div>
+    </div>
+
+    <!-- Records Table -->
+    <div class="table-wrapper">
+        <table id="recordsTable">
+            <thead>
+                <tr><th>#</th><th>Date</th><th>Description</th><th>Category</th><th>Person Name</th><th>Amount (₹)</th><th>Notes</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="tableBody">
+                <tr><td colspan="8" class="loader"><i class="fas fa-spinner fa-pulse"></i> Loading from Firebase...</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="footer-credit"><i class="fas fa-fire"></i> Real‑time Firebase | Data syncs across all devices</div>
+</div>
+
+<script type="module">
+    import { initializeApp } from 'firebase/app';
+    import { getDatabase, ref, push, set, remove, onValue, update } from 'firebase/database';
+
+    // Firebase configuration (provided by user)
+    const firebaseConfig = {
+        apiKey: "AIzaSyBEK0poHu8M-RTG6e2eaMb0g58uvY32VX4",
+        authDomain: "history-test-52a70.firebaseapp.com",
+        databaseURL: "https://history-test-52a70-default-rtdb.firebaseio.com",
+        projectId: "history-test-52a70",
+        storageBucket: "history-test-52a70.firebasestorage.app",
+        messagingSenderId: "909352882970",
+        appId: "1:904458601300:web:9c387ff0d4226ad2b47ec1"
+    };
+
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const entriesRef = ref(db, 'entries');
+
+    // Global state
+    let allEntries = [];       // array of { id, date, description, category, amount, personName, notes }
+    let editModeId = null;
+    let currentYearFilter = "all";
+    let currentMonthFilter = "all";
+    let currentSearchKeyword = "";
+
+    // DOM elements
+    const entryDate = document.getElementById('entryDate');
+    const description = document.getElementById('description');
+    const category = document.getElementById('category');
+    const amount = document.getElementById('amount');
+    const personName = document.getElementById('personName');
+    const notes = document.getElementById('notes');
+    const addBtn = document.getElementById('addBtn');
+    const cancelEditBtn = document.getElementById('cancelEditBtn');
+    const yearFilter = document.getElementById('yearFilter');
+    const monthFilter = document.getElementById('monthFilter');
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    const tableBody = document.getElementById('tableBody');
+    const exportExcelBtn = document.getElementById('exportExcelBtn');
+    const exportPdfBtn = document.getElementById('exportPdfBtn');
+    const personNameList = document.getElementById('personNameList');
+
+    // Helper functions
+    function formatMoney(val) { return '₹' + parseFloat(val).toFixed(2); }
+    function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, function(m){if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+
+    // Update person name datalist from all entries
+    function updatePersonNameDatalist() {
+        const namesSet = new Set();
+        allEntries.forEach(entry => {
+            if(entry.personName && entry.personName.trim() !== "") {
+                namesSet.add(entry.personName.trim());
+            }
+        });
+        personNameList.innerHTML = '';
+        namesSet.forEach(name => {
+            const option = document.createElement('option');
+            option.value = name;
+            personNameList.appendChild(option);
+        });
+    }
+
+    // Populate year filter dropdown based on existing entries
+    function updateYearFilter() {
+        const yearsSet = new Set();
+        allEntries.forEach(entry => {
+            const year = entry.date.substring(0,4);
+            yearsSet.add(year);
+        });
+        const years = Array.from(yearsSet).sort().reverse();
+        const currentVal = yearFilter.value;
+        yearFilter.innerHTML = '<option value="all">📅 All Years</option>';
+        years.forEach(year => {
+            const opt = document.createElement('option');
+            opt.value = year;
+            opt.textContent = year;
+            if(currentVal === year) opt.selected = true;
+            yearFilter.appendChild(opt);
+        });
+        if(currentVal !== "all" && !years.includes(currentVal)) {
+            yearFilter.value = "all";
+            currentYearFilter = "all";
+        } else if(currentVal === "all") yearFilter.value = "all";
+    }
+
+    // Filter entries based on year, month, search
+    function getFilteredEntries() {
+        let filtered = [...allEntries];
+        if(currentYearFilter !== "all") {
+            filtered = filtered.filter(entry => entry.date.startsWith(currentYearFilter));
+        }
+        if(currentMonthFilter !== "all") {
+            filtered = filtered.filter(entry => entry.date.substring(5,7) === currentMonthFilter);
+        }
+        if(currentSearchKeyword.trim() !== "") {
+            const kw = currentSearchKeyword.trim().toLowerCase();
+            filtered = filtered.filter(entry => 
+                entry.date.toLowerCase().includes(kw) ||
+                entry.category.toLowerCase().includes(kw) ||
+                entry.personName.toLowerCase().includes(kw) ||
+                entry.description.toLowerCase().includes(kw)
+            );
+        }
+        filtered.sort((a,b) => new Date(b.date) - new Date(a.date));
+        return filtered;
+    }
+
+    // Update dashboard totals
+    function updateDashboard(filteredEntries) {
+        let totalIncome = 0, totalInvestment = 0;
+        filteredEntries.forEach(entry => {
+            const amt = Number(entry.amount);
+            if(entry.category === "Income") totalIncome += amt;
+            else if(entry.category === "Investment") totalInvestment += amt;
+        });
+        const net = totalIncome - totalInvestment;
+        document.getElementById('totalIncome').innerText = formatMoney(totalIncome);
+        document.getElementById('totalInvestment').innerText = formatMoney(totalInvestment);
+        document.getElementById('netFlow').innerText = formatMoney(net);
+    }
+
+    // Render table from filtered entries
+    function renderTable() {
+        const filtered = getFilteredEntries();
+        updateDashboard(filtered);
+        if(filtered.length === 0) {
+            tableBody.innerHTML = '<tr><td colspan="8" style="text-align:center;">📭 No records found</td></tr>';
+            return;
+        }
+        let html = '';
+        filtered.forEach((entry, idx) => {
+            const whatsappMsg = encodeURIComponent(
+                `📊 *Seraj Management*\nCategory: ${entry.category}\nAmount: ₹${Number(entry.amount).toFixed(2)}\nPerson: ${entry.personName}\nDate: ${entry.date}\nDescription: ${entry.description}\nNotes: ${entry.notes || '—'}`
+            );
+            html += `<tr>
+                        <td>${idx+1}</td>
+                        <td>${escapeHtml(entry.date)}</td>
+                        <td>${escapeHtml(entry.description)}</td>
+                        <td><span class="badge-cat">${entry.category}</span></td>
+                        <td>${escapeHtml(entry.personName)}</td>
+                        <td>₹${Number(entry.amount).toFixed(2)}</td>
+                        <td>${escapeHtml(entry.notes || '')}</td>
+                        <td class="action-icons">
+                            <i class="fas fa-edit" onclick="window.editEntry('${entry.id}')" title="Edit"></i>
+                            <i class="fas fa-trash-alt" onclick="window.deleteEntry('${entry.id}')" title="Delete"></i>
+                            <i class="fab fa-whatsapp" onclick="window.shareWhatsapp('${entry.id}')" title="Share via WhatsApp"></i>
+                        </td>
+                     </tr>`;
+        });
+        tableBody.innerHTML = html;
+    }
+
+    // ----- Firebase Listeners & Data Sync -----
+    // Fetch data from Firebase and update allEntries
+    function fetchEntriesFromFirebase() {
+        onValue(entriesRef, (snapshot) => {
+            const data = snapshot.val();
+            const entriesArray = [];
+            if(data) {
+                for(const [key, value] of Object.entries(data)) {
+                    entriesArray.push({
+                        id: key,
+                        date: value.date,
+                        description: value.description,
+                        category: value.category,
+                        amount: value.amount,
+                        personName: value.personName,
+                        notes: value.notes || ''
+                    });
+                }
+            }
+            allEntries = entriesArray;
+            updatePersonNameDatalist();
+            updateYearFilter();
+            renderTable();          // re-render UI with fresh data
+        }, (error) => {
+            console.error("Firebase read error:", error);
+            tableBody.innerHTML = '<tr><td colspan="8" style="color:red;">⚠️ Firebase connection error. Check console.</td></tr>';
+        });
+    }
+
+    // CRUD with Firebase
+    async function addNewEntry() {
+        if(!validateForm()) return;
+        const newEntry = {
+            date: entryDate.value,
+            description: description.value.trim(),
+            category: category.value,
+            amount: parseFloat(amount.value),
+            personName: personName.value.trim(),
+            notes: notes.value.trim()
+        };
+        try {
+            await push(entriesRef, newEntry);
+            resetFormAndEditMode();
+        } catch(error) {
+            alert("Error adding entry: " + error.message);
+        }
+    }
+
+    async function updateExistingEntry() {
+        if(!validateForm()) return;
+        if(!editModeId) return;
+        const updatedData = {
+            date: entryDate.value,
+            description: description.value.trim(),
+            category: category.value,
+            amount: parseFloat(amount.value),
+            personName: personName.value.trim(),
+            notes: notes.value.trim()
+        };
+        try {
+            const entryRef = ref(db, `entries/${editModeId}`);
+            await update(entryRef, updatedData);
+            resetFormAndEditMode();
+        } catch(error) {
+            alert("Error updating: " + error.message);
+        }
+    }
+
+    async function deleteEntryFromFirebase(id) {
+        if(confirm("Permanently delete this record from cloud?")) {
+            try {
+                const entryRef = ref(db, `entries/${id}`);
+                await remove(entryRef);
+                if(editModeId === id) resetFormAndEditMode();
+            } catch(error) {
+                alert("Delete failed: " + error.message);
+            }
+        }
+    }
+
+    function validateForm() {
+        if(!entryDate.value) { alert("Please select date"); return false; }
+        if(!description.value.trim()) { alert("Description required"); return false; }
+        if(!amount.value || parseFloat(amount.value) <= 0) { alert("Valid positive amount required"); return false; }
+        if(!personName.value.trim()) { alert("Person / Source name required"); return false; }
+        return true;
+    }
+
+    function resetFormAndEditMode() {
+        entryDate.value = new Date().toISOString().slice(0,10);
+        description.value = '';
+        category.value = 'Income';
+        amount.value = '';
+        personName.value = '';
+        notes.value = '';
+        editModeId = null;
+        addBtn.innerHTML = '<i class="fas fa-plus-circle"></i> Add Entry';
+        addBtn.classList.remove('btn-secondary');
+        addBtn.classList.add('btn-success');
+        cancelEditBtn.style.display = 'none';
+    }
+
+    function cancelEdit() {
+        resetFormAndEditMode();
+    }
+
+    // Global functions for onclick (must be attached to window)
+    window.editEntry = function(id) {
+        const entry = allEntries.find(e => e.id === id);
+        if(!entry) return;
+        editModeId = id;
+        entryDate.value = entry.date;
+        description.value = entry.description;
+        category.value = entry.category;
+        amount.value = entry.amount;
+        personName.value = entry.personName;
+        notes.value = entry.notes || '';
+        addBtn.innerHTML = '<i class="fas fa-save"></i> Update Entry';
+        addBtn.classList.remove('btn-success');
+        addBtn.classList.add('btn-secondary');
+        cancelEditBtn.style.display = 'inline-flex';
+    };
+
+    window.deleteEntry = function(id) {
+        deleteEntryFromFirebase(id);
+    };
+
+    window.shareWhatsapp = function(id) {
+        const entry = allEntries.find(e => e.id === id);
+        if(!entry) return;
+        const msg = `📊 *Seraj Management Record*\n\n*Category:* ${entry.category}\n*Amount:* ₹${Number(entry.amount).toFixed(2)}\n*Person:* ${entry.personName}\n*Date:* ${entry.date}\n*Description:* ${entry.description}\n*Notes:* ${entry.notes || '—'}`;
+        const url = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+        window.open(url, '_blank');
+    };
+
+    // Filter event handlers
+    function applyFilters() {
+        currentYearFilter = yearFilter.value;
+        currentMonthFilter = monthFilter.value;
+        currentSearchKeyword = searchInput.value;
+        renderTable();
+    }
+
+    function clearSearch() {
+        searchInput.value = '';
+        currentSearchKeyword = '';
+        renderTable();
+    }
+
+    // Export functions
+    function exportToExcel() {
+        const filtered = getFilteredEntries();
+        if(filtered.length === 0) { alert("No data to export"); return; }
+        const headers = ["Serial","Date","Description","Category","Person Name","Amount (₹)","Notes"];
+        const rows = filtered.map((e, idx) => [
+            idx+1, e.date, e.description, e.category, e.personName, Number(e.amount).toFixed(2), e.notes || ''
+        ]);
+        const csvRows = [headers, ...rows];
+        const csvContent = csvRows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\n");
+        const blob = new Blob(["\uFEFF" + csvContent], {type: "application/vnd.ms-excel"});
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        link.href = url;
+        link.download = `Seraj_Income_Investment_${currentYearFilter !== "all" ? currentYearFilter : "AllYears"}.xls`;
+        link.click();
+        URL.revokeObjectURL(url);
+    }
+
+    function exportToPDF() { window.print(); }
+
+    // Initialize UI and Firebase listener
+    function init() {
+        entryDate.value = new Date().toISOString().slice(0,10);
+        addBtn.onclick = () => { if(editModeId === null) addNewEntry(); else updateExistingEntry(); };
+        cancelEditBtn.onclick = () => cancelEdit();
+        yearFilter.addEventListener('change', applyFilters);
+        monthFilter.addEventListener('change', applyFilters);
+        searchInput.addEventListener('input', applyFilters);
+        clearSearchBtn.addEventListener('click', clearSearch);
+        exportExcelBtn.addEventListener('click', exportToExcel);
+        exportPdfBtn.addEventListener('click', exportToPDF);
+
+        // Start listening to Firebase
+        fetchEntriesFromFirebase();
+    }
+
+    init();
+</script>
+</body>
+</html>
